@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { GeistMono } from "geist/font/mono";
-import { GeistPixelSquare } from "geist/font/pixel";
+import localFont from "next/font/local";
 import { Caveat, Instrument_Sans, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
@@ -13,6 +13,18 @@ import { NavHistoryTracker } from "@/components/nav-history-tracker";
 import { NoSelectRoutes } from "@/components/no-select-routes";
 import { MorphRouter } from "@/components/morph-router";
 import { getPortraitAccent } from "@/lib/portrait-accent";
+
+/** Geist Pixel Square (from the geist package), loaded on its own: importing
+ *  geist/font/pixel declares and preloads all five pixel styles on every
+ *  page. Only the 404 page uses it, so it is not preloaded either. */
+const GeistPixelSquare = localFont({
+  src: "../fonts/GeistPixel-Square.woff2",
+  variable: "--font-geist-pixel-square",
+  weight: "500",
+  preload: false,
+  fallback: ["Geist Mono", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+  adjustFontFallback: false,
+});
 
 /** Handwriting voice for margin notes, labels and annotations. */
 const hand = Caveat({ subsets: ["latin"], variable: "--font-hand", display: "swap" });

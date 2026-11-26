@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { ReactNode } from "react";
 import type { MDXEntry } from "@/lib/mdx";
 import { HandNote } from "@/components/sketch";
@@ -57,9 +58,10 @@ export function ProjectCard({
       data-card-slug={cardSlug ? entry.slug : undefined}
     >
       {fm.image && (
-        <div className="card-thumb hidden sm:block shrink-0 w-36">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={fm.image} alt="" className="aspect-[16/10] w-full object-cover" />
+        <div className="card-thumb hidden sm:block shrink-0 w-36 aspect-[16/10]">
+          {/* Shown at 144px: served resized (and as WebP/AVIF) instead of the
+              full-size screenshot */}
+          <Image src={fm.image} alt="" fill sizes="144px" className="object-cover" />
         </div>
       )}
       <div className="relative min-w-0 py-0.5 flex-1">

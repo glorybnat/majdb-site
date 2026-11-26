@@ -29,7 +29,7 @@ export function PageEnterFromCard({ src, alt }: PageEnterFromCardProps) {
         marginBottom: "2rem",
       }}
     >
-      <Image src={src} alt={alt} fill style={{ objectFit: "cover" }} priority />
+      <Image src={src} alt={alt} fill sizes="(min-width: 800px) 736px, 100vw" style={{ objectFit: "cover" }} priority />
     </div>
   );
 }

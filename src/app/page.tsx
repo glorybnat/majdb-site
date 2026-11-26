@@ -9,8 +9,10 @@ import { getLastSevenDays } from "@/lib/github";
 export const revalidate = 3600;
 
 export default async function Home() {
-  const projects = getList("projects").slice(0, 3);
-  const articles = getList("articles").slice(0, 3);
+  // The home page only shows titles and metadata: drop the MDX bodies so
+  // they aren't serialized into the page for the client component
+  const projects = getList("projects").slice(0, 3).map((e) => ({ ...e, content: "" }));
+  const articles = getList("articles").slice(0, 3).map((e) => ({ ...e, content: "" }));
   const certs = getCertList().slice(0, 3);
   const [events, week] = await Promise.all([getEventTypes(), getLastSevenDays()]);
   return (

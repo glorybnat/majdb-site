@@ -138,6 +138,9 @@ export default async function ArticlePage({ params }: Params) {
                 <RevealImg
                   src={entry.frontmatter.image}
                   alt={entry.frontmatter.title}
+                  // above the fold: load right away, at high priority
+                  loading="eager"
+                  fetchPriority="high"
                   className="w-full aspect-[16/9] object-cover mb-10"
                 />
               </FadeUp>

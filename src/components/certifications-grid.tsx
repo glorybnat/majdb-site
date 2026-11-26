@@ -150,6 +150,7 @@ function CertOverlay({
               src={cert.frontmatter.image}
               alt={cert.frontmatter.title}
               fill
+              sizes="(max-width: 608px) 100vw, 560px"
               // contain → shows full certificate, no cropping, letterboxes if needed
               style={{ objectFit: "cover" }}
             />
