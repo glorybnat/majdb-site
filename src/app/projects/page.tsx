@@ -1,8 +1,11 @@
-import Link from "next/link";
+import { siteConfig } from "@/config/site";
 import { Container } from "@/components/container";
 import { getList } from "@/lib/mdx";
 import { Stagger, Item } from "@/components/anim";
-import { BackButton } from "@/components/back-button";
+import { ProjectCard } from "@/components/cards";
+import { HandNote } from "@/components/sketch";
+import { CrumbBack } from "@/components/crumb-back";
+import { crumbName } from "@/lib/crumb";
 
 export const metadata = {
   title: "All Projects",
@@ -13,42 +16,41 @@ export default function ProjectsPage() {
   const list = getList("projects");
   return (
     <Container>
-      <div className="mb-24"></div>
-      <Stagger>
-        <Item><div className="mt-6 mb-2"><BackButton /></div></Item>
-        <Item fromY={20}><h1 className="text-2xl font-semibold mt-10 mb-6">All Projects</h1></Item>
-        {list.length === 0 ? (
+      <div className="pt-8 pb-24">
+        <Stagger>
           <Item>
-            <div className="rounded-md border border-black/10 p-6 text-foreground/70">
-              <p>No projects yet. Stay tuned!</p>
-            </div>
+            <CrumbBack href="/" label={siteConfig.author} crumb="home" />
           </Item>
-        ) : (
-          <ul className="space-y-4">
-            {list.map((item) => (
-              <Item key={item.slug} fromY={20}>
-                <li className="group border border-black/10 rounded-md p-4 hover:bg-black/5 transition">
-                  <Link href={`/projects/${item.slug}`} className="block">
-                    <div className="flex items-baseline justify-between">
-                      <h2 className="text-lg font-medium group-hover:underline">
-                        {item.frontmatter.title}
-                      </h2>
-                      <span className="text-xs text-foreground/60">
-                        {item.frontmatter.date}
-                      </span>
-                    </div>
-                    {item.frontmatter.description && (
-                      <p className="text-sm text-foreground/70">
-                        {item.frontmatter.description}
-                      </p>
-                    )}
-                  </Link>
-                </li>
-              </Item>
-            ))}
-          </ul>
-        )}
-      </Stagger>
+          <Item fromY={20}>
+            <h1 className="text-3xl font-semibold tracking-tighter mt-8 mb-1">
+              <span className="inline-block" style={crumbName("projects")} data-ascii="skip">
+                Projects
+              </span>
+            </h1>
+            <p className="meta mb-12 flex items-baseline gap-3">
+              {list.length} {list.length === 1 ? "project" : "projects"}
+              <HandNote rotate={-3} className="text-[1.15rem]">built, shipped, still running</HandNote>
+            </p>
+          </Item>
+          {list.length === 0 ? (
+            <Item>
+              <div className="rounded-[var(--radius)] p-6" style={{ border: "1px solid var(--border)", color: "var(--fg-muted)" }}>
+                <p>No projects published yet</p>
+              </div>
+            </Item>
+          ) : (
+            <ul className="spotlight-list space-y-5">
+              {list.map((item) => (
+                <Item key={item.slug} fromY={16}>
+                  <li>
+                    <ProjectCard entry={item} headingLevel={2} />
+                  </li>
+                </Item>
+              ))}
+            </ul>
+          )}
+        </Stagger>
+      </div>
     </Container>
   );
 }

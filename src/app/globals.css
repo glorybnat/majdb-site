@@ -1,26 +1,1427 @@
 @import "tailwindcss";
 
-:root { --background: #FFF0DF; --foreground: #292524; }
-html { scroll-behavior: auto; }
-body { background: var(--background); color: var(--foreground); }
-
-.content { max-width: 72ch; }
-.content h1,.content h2,.content h3 { font-weight: 600; line-height: 1.2; margin-top: 1.6rem; margin-bottom: 0.8rem; }
-.content p { margin-block: 1rem; }
-.content a { color: #0f766e; text-decoration: underline; text-underline-offset: 3px; }
-.content ul, .content ol { padding-left: 1.2rem; margin: 0.75rem 0; }
-.content code { background: rgba(0,0,0,0.05); padding: 0.15rem 0.35rem; border-radius: 0.25rem; }
-.content pre { background: rgba(0,0,0,0.04); padding: 1rem; border-radius: 0.5rem; overflow: auto; }
-
-
-/* micro-interaction: wave emoji */
-@keyframes wave {
-	0% { transform: rotate(0deg); }
-	20% { transform: rotate(18deg); }
-	60% { transform: rotate(-8deg); }
-	100% { transform: rotate(0deg); }
+/* ── Design Tokens ─────────────────────────────────────────────────────
+   Cool monochrome (zinc family) + one electric-blue accent.
+   Radius system: cards 12px (--radius), buttons and inner elements 12px
+   (--radius-sm), pills 999px; all squircle where the browser supports
+   corner-shape (see the end of this file).                            */
+:root {
+  --background:      #FAFAFA;
+  --foreground:      #18181B;
+  --fg-muted:        rgba(24, 24, 27, 0.64); /* ≥4.5:1 on #FAFAFA */
+  --border:          rgba(24, 24, 27, 0.08);
+  --border-strong:   rgba(24, 24, 27, 0.16);
+  --surface:         rgba(24, 24, 27, 0.03);
+  --surface-hover:   rgba(24, 24, 27, 0.06);
+  --accent:          oklch(0.55 0.18 258);
+  --accent-bg:       oklch(0.55 0.18 258 / 0.08);
+  --code-bg:         #F4F4F5;
+  --radius:          0.75rem;
+  --radius-sm:       0.75rem;  /* buttons and inner elements: same corner as the Book a call button */
+  /* Nested radii: an element inset in a card (or in a button-sized box)
+     takes its parent's radius divided by the golden ratio (1.618).
+     Defined from the tokens, so they follow the squircle sizes too. */
+  --radius-golden:    calc(var(--radius) / 1.618);
+  --radius-sm-golden: calc(var(--radius-sm) / 1.618);
+  --shadow-tint:     240 5% 10%;
+  --grain-opacity:   0.028;
+  --sketch-line:     rgba(24, 24, 27, 0.34);
+  --tape:            oklch(0.55 0.18 258 / 0.16);
+  --tape-edge:       oklch(0.55 0.18 258 / 0.22);
 }
 
-.wave-once { animation: wave 700ms ease-in-out 1; transform-origin: 70% 70%; }
+/* ── Dark Mode Tokens ──────────────────────────────────────────────── */
+[data-theme="dark"] {
+  --background:      #0B0B0E;
+  --foreground:      #EDEDF0;
+  --fg-muted:        rgba(237, 237, 240, 0.58);
+  --border:          rgba(237, 237, 240, 0.09);
+  --border-strong:   rgba(237, 237, 240, 0.18);
+  --surface:         rgba(237, 237, 240, 0.04);
+  --surface-hover:   rgba(237, 237, 240, 0.07);
+  --accent:          oklch(0.72 0.16 258);
+  --accent-bg:       oklch(0.72 0.16 258 / 0.1);
+  --code-bg:         #131316;
+  --shadow-tint:     240 10% 2%;
+  --grain-opacity:   0.05;
+  --sketch-line:     rgba(237, 237, 240, 0.3);
+  --tape:            oklch(0.72 0.16 258 / 0.18);
+  --tape-edge:       oklch(0.72 0.16 258 / 0.26);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background:      #0B0B0E;
+    --foreground:      #EDEDF0;
+    --fg-muted:        rgba(237, 237, 240, 0.58);
+    --border:          rgba(237, 237, 240, 0.09);
+    --border-strong:   rgba(237, 237, 240, 0.18);
+    --surface:         rgba(237, 237, 240, 0.04);
+    --surface-hover:   rgba(237, 237, 240, 0.07);
+    --accent:          oklch(0.72 0.16 258);
+    --accent-bg:       oklch(0.72 0.16 258 / 0.1);
+    --code-bg:         #131316;
+    --shadow-tint:     240 10% 2%;
+    --grain-opacity:   0.05;
+    --sketch-line:     rgba(237, 237, 240, 0.3);
+    --tape:            oklch(0.72 0.16 258 / 0.18);
+    --tape-edge:       oklch(0.72 0.16 258 / 0.26);
+  }
+}
+
+html {
+  scroll-behavior: auto;
+  /* Reserve scrollbar space at all times: without this the centered layout
+     shifts sideways whenever page height crosses the viewport (visible as a
+     position jump at the end of the home intro) */
+  scrollbar-gutter: stable;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+/* Fixed grain overlay — breaks digital flatness without repaint cost */
+/* Live film grain: an oversized noise tile that jumps to a new offset
+   eight times a second. Transform-only, so it costs the compositor. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: -50%;
+  z-index: 80;
+  animation: grain 1s steps(8) infinite;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 128px 128px;
+}
+@keyframes grain {
+  0%   { transform: translate(0, 0); }
+  12%  { transform: translate(-6%, 4%); }
+  25%  { transform: translate(5%, -7%); }
+  37%  { transform: translate(-3%, -9%); }
+  50%  { transform: translate(8%, 3%); }
+  62%  { transform: translate(-9%, 6%); }
+  75%  { transform: translate(4%, 9%); }
+  87%  { transform: translate(-5%, -2%); }
+  100% { transform: translate(0, 0); }
+}
+@media (prefers-reduced-motion: reduce) { body::after { animation: none; } }
+
+::selection {
+  background: var(--accent);
+  color: #FAFAFA;
+}
+
+/* Sync browser chrome (scrollbar, input autofill, etc.) with theme */
+:root { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { color-scheme: dark; }
+}
+
+/* ── Shared card pattern ──────────────────────────────────────────── */
+.card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  /* opaque, so the live dither field never shows through content */
+  background: linear-gradient(var(--surface), var(--surface)), var(--background);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.card:hover { background: linear-gradient(var(--surface-hover), var(--surface-hover)), var(--background); border-color: var(--border-strong); }
+
+/* ── Interactive utilities ────────────────────────────────────────── */
+/* Physical press feedback for buttons and button-like links */
+.pressable {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.pressable:hover  { transform: translateY(-1px); }
+.pressable:active { transform: scale(0.98); }
+
+/* Plain icon link: no background shape, just a color/lift hover state. */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--fg-muted);
+  transition: color 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.icon-btn:hover,
+.icon-btn:focus-visible {
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+.icon-btn:active { transform: scale(0.9); }
+
+/* ── Spotlight list hover ─────────────────────────────────────────── */
+/* Hovering one item in a "spotlight" list (Projects, Writing) blurs and
+   dims its siblings, pulling focus onto the hovered row/card. Requires
+   :has() — degrades to a no-op (plain per-item hover only) in browsers
+   without support. Desktop-only: (hover: hover) avoids sticky-blur states
+   from tap interactions on touch devices. */
+@media (hover: hover) and (pointer: fine) {
+  /* Descendant (not direct-child) selectors: some lists wrap each <li> in
+     an animation-primitive wrapper div, so <li> isn't always a direct
+     child of <ul>. */
+  .spotlight-list li {
+    transition: filter 0.35s ease, opacity 0.35s ease;
+  }
+  .spotlight-list:has(li:hover) li:not(:hover) {
+    filter: blur(3px);
+    opacity: 0.4;
+  }
+}
+
+/* Underline that draws left-to-right on hover and collapses toward the
+   right on exit (background-position flip trick) */
+.link-draw {
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 100% calc(100% - 0.08em);
+  background-size: 0% 1px;
+  transition: background-size 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.link-draw:hover {
+  background-position: 0% calc(100% - 0.08em);
+  background-size: 100% 1px;
+}
+
+/* Mono metadata voice: dates, tags, reading time, section labels */
+.meta {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+  color: var(--fg-muted);
+  letter-spacing: 0;
+}
+
+/* ── Article / MDX content prose ─────────────────────────────────── */
+.content { max-width: 68ch; font-size: 1rem; line-height: 1.78; }
+
+.content p { text-wrap: pretty; }
+
+.content h1,
+.content h2,
+.content h3,
+.content h4 {
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  margin-top: 2.5rem;
+  margin-bottom: 0.65rem;
+  color: var(--foreground);
+}
+.content h1 { font-size: 1.875rem; }
+.content h2 { font-size: 1.35rem; border-bottom: 1px solid var(--border); padding-bottom: 0.45rem; }
+.content h3 { font-size: 1.1rem; }
+.content h4 { font-size: 1rem; }
+
+/* Remove underline on heading anchor wraps */
+.content h1 a, .content h2 a, .content h3 a, .content h4 a {
+  text-decoration: none;
+  color: inherit;
+}
+
+.content p { margin-block: 1.1rem; }
+
+.content a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in oklab, var(--accent) 40%, transparent);
+  transition: text-decoration-color 0.2s ease;
+}
+.content a:hover { text-decoration-color: var(--accent); }
+
+.content strong { font-weight: 600; }
+.content em     { font-style: italic; }
+
+.content ul, .content ol { padding-left: 1.35rem; margin: 0.9rem 0; }
+
+.content blockquote {
+  border-left: 2px solid var(--accent);
+  margin: 1.75rem 0;
+  padding: 0.25rem 1.25rem;
+  color: var(--fg-muted);
+}
+
+/* Inline code */
+.content :not(pre) > code {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  padding: 0.13rem 0.34rem;
+  border-radius: 0.375rem;
+  font-size: 0.84em;
+  color: var(--foreground);
+}
+
+/* ── rehype-pretty-code / shiki code blocks ───────────────────────── */
+.content figure[data-rehype-pretty-code-figure],
+figure[data-rehype-pretty-code-figure] { margin: 0; }
+
+.content pre[data-theme],
+pre[data-theme] { background: var(--code-bg) !important; }
+
+pre[data-theme] code {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.875rem;
+  line-height: 1.72;
+  display: grid;
+}
+
+pre[data-theme] [data-line]            { padding-inline: 1.25rem; }
+pre[data-theme] [data-highlighted-line] { background: rgba(0, 0, 0, 0.055); }
+
+/* ── Shiki dual-theme token colors ───────────────────────────────── */
+/* Default: light tokens */
+pre[data-theme] code span { color: var(--shiki-light); }
+/* Dark mode via html[data-theme="dark"] */
+[data-theme="dark"] pre[data-theme] code span { color: var(--shiki-dark); }
+/* Dark mode via OS preference (no explicit theme set) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) pre[data-theme] code span {
+    color: var(--shiki-dark);
+  }
+}
+/* Highlighted line tint for dark mode */
+[data-theme="dark"] pre[data-theme] [data-highlighted-line] {
+  background: rgba(255, 255, 255, 0.07);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) pre[data-theme] [data-highlighted-line] {
+    background: rgba(255, 255, 255, 0.07);
+  }
+}
+
+/* ── Geist Pixel Square (404 easter egg only) ─────────────────────── */
+.font-pixel {
+  font-family: var(--font-geist-pixel-square), monospace;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+/* ── Wave animation ───────────────────────────────────────────────── */
+@keyframes wave {
+  0%   { transform: rotate(0deg);  }
+  20%  { transform: rotate(18deg); }
+  60%  { transform: rotate(-8deg); }
+  100% { transform: rotate(0deg);  }
+}
+.wave-once  { animation: wave 700ms ease-in-out 1; transform-origin: 70% 70%; }
 .wave-hover:hover { animation: wave 700ms ease-in-out 1; transform-origin: 70% 70%; }
 
+/* ── Focus ring ───────────────────────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+/* Skip-to-content link (visible only when focused) */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  transform: translateY(-200%);
+  background: var(--background);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.85rem;
+  font-size: 0.875rem;
+  transition: transform 0.2s ease;
+}
+.skip-link:focus-visible { transform: translateY(0); }
+
+/* ── Heading anchor scroll offset ────────────────────────────────── */
+/* Only applied to anchor-targeted sub-headings (h2/h3/h4).                 */
+/* When navigating to a TOC link or URL hash, the heading lands ~20% of the */
+/* viewport below the top edge for comfortable reading.                      */
+/* h1 is excluded — it is the article title, not a TOC anchor target.        */
+.content h2,
+.content h3,
+.content h4 {
+  scroll-margin-top: 20vh;
+}
+
+/* ── Responsive helpers ───────────────────────────────────────────── */
+/* Prevent images inside prose from overflowing on narrow screens */
+.content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+}
+
+/* Keep tables scrollable on mobile */
+.content table {
+  display: block;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Pre / code blocks scrollable on mobile */
+.content pre,
+pre[data-theme] {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pressable, .link-draw, .card { transition: none; }
+  .wave-once, .wave-hover:hover { animation: none; }
+  .icon-btn { transition: none; }
+}
+
+/* ── ASCII decode (ascii-reveal) ──────────────────────────────────────
+   Site-wide motion language: text decodes through a terminal scramble,
+   images through a dither ramp. Glyph colours come from the theme.     */
+#main-content {
+  --ascii-accent: var(--accent);
+  --ascii-flash:  var(--accent);
+  --ascii-font:   var(--font-geist-mono), ui-monospace, monospace;
+  --ascii-surface: var(--background);
+}
+
+/* Server-rendered page stays hidden until the decode takes over in the
+   same frame. Only when JS runs (`.js` set by the head script), and never
+   longer than 2.5s if hydration stalls. */
+.js [data-site-boot] {
+  visibility: hidden;
+  animation: site-boot-failsafe 0s 2.5s forwards;
+}
+@keyframes site-boot-failsafe { to { visibility: visible; } }
+
+/* First-visit intro (home-intro.tsx): ASCII skeleton of portrait + name,
+   decoded, then flown into the hero. Painted from server HTML when the head
+   script sets html.intro; it stays visible while <main> is boot-hidden. */
+.home-intro { display: none; }
+html.intro .home-intro {
+  display: block;
+  visibility: visible;
+  animation: intro-failsafe-hide 0s 7.5s forwards; /* if JS never runs */
+}
+html.intro .home-section {
+  opacity: 0;
+  animation: intro-failsafe-show 0s 7.5s forwards;
+}
+/* The live background sits above the intro's cover, so the intro plays on
+   the same grainy field as the site; it drops back once the intro ends */
+html.intro .dither-bg { z-index: 50; }
+@keyframes intro-failsafe-hide { to { visibility: hidden; } }
+@keyframes intro-failsafe-show { to { opacity: 1; } }
+
+
+/* ── Surface layer ────────────────────────────────────────────────────
+   Crisp hairline UI on a live dithered field. The only hand-made thing
+   left is the handwriting: short skewed notes in Caveat.                */
+@layer components {
+  .hand {
+    font-family: var(--font-hand), "Bradley Hand", cursive;
+    font-weight: 500;
+  }
+  .hand-note {
+    display: inline-block;
+    font-family: var(--font-hand), "Bradley Hand", cursive;
+    font-weight: 500;
+    font-size: 1.15rem;
+    line-height: 1.05;
+    letter-spacing: 0;
+    color: var(--fg-muted);
+    white-space: nowrap;
+    transform-origin: left center;
+  }
+
+  /* SketchArrow (the hero note's arrow) still draws itself in */
+  .sketch { position: absolute; overflow: visible; pointer-events: none; }
+  .sketch path { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+  .sketch[data-trigger="view"] path {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.02;
+    transition: stroke-dashoffset 0.8s cubic-bezier(0.65, 0.05, 0.36, 1) calc(var(--i, 0) * 0.18s);
+  }
+  .sketch[data-trigger="view"][data-drawn] path { stroke-dashoffset: 0; }
+  .sketch-arrow { position: relative; inset: auto; flex-shrink: 0; }
+
+  /* Live grainy light field (components/dither-bg.tsx) */
+  .dither-bg {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  /* Cursor spotlight (position fed by components/halftone-spot.tsx):
+     a soft accent glow inside the element and a light that runs along its
+     border under the pointer. */
+  .ht { position: relative; isolation: isolate; }
+  .ht::before,
+  .ht::after {
+    content: "";
+    position: absolute;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .ht::before {
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%),
+      color-mix(in oklab, var(--accent) 9%, transparent), transparent 70%);
+  }
+  .ht::after {
+    inset: -1px;
+    padding: 1px;
+    background: radial-gradient(200px circle at var(--mx, 50%) var(--my, 50%),
+      color-mix(in oklab, var(--accent) 75%, transparent), transparent 70%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  .ht:hover::before,
+  .ht:hover::after { opacity: 1; }
+  @media (hover: none) { .ht::before, .ht::after { display: none; } }
+
+  /* Cards lift a little and their hairline firms up */
+  .lift { transition: background 0.2s ease, border-color 0.2s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+  @media (hover: hover) and (pointer: fine) {
+    .lift:hover { transform: translateY(-2px); }
+  }
+
+  /* Handwritten note that pokes out of a card's bottom edge on hover */
+  .card-cta {
+    position: absolute;
+    right: 1.25rem;
+    bottom: -0.8rem;
+    padding: 0 0.35rem;
+    background: var(--background);
+    color: var(--accent);
+    font-size: 1.15rem;
+    opacity: 0;
+    transform: translateY(4px) rotate(-3deg);
+    transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .card:hover .card-cta,
+  .card:focus-visible .card-cta { opacity: 1; transform: translateY(0) rotate(-3deg); }
+
+  /* Code blocks: hairline card, quiet header */
+  .code-card { border: 1px solid var(--border); background: var(--code-bg); }
+  /* No overflow clip on the card: Chrome clips to a plain round corner,
+     which cut the hover ring short of the squircle background. The header
+     and the code carry the (inner) corners themselves instead. */
+  .code-card > .code-head { border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; }
+  .code-card > pre { border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px); }
+  .code-head { border-bottom: 1px solid var(--border); background: var(--surface); }
+  .code-copy {
+    color: var(--fg-muted);
+    border: 1px solid var(--border);
+    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+  }
+  .code-copy:hover { color: var(--foreground); border-color: var(--border-strong); }
+  .code-copy:active { transform: scale(0.95); }
+  .code-copy[data-copied] { color: var(--accent); background: var(--accent-bg); border-color: transparent; }
+
+  /* "copied" handwritten note popping off the copy button */
+  .copied-note {
+    position: absolute;
+    right: 0.35rem;
+    top: -1.55rem;
+    color: var(--accent);
+    font-size: 1.2rem;
+    animation: note-pop 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  @keyframes note-pop {
+    from { opacity: 0; transform: translateY(4px) rotate(-4deg); }
+    to   { opacity: 1; transform: translateY(0) rotate(-4deg); }
+  }
+
+  /* Certifications: hairline firms up on hover */
+  .cert-card:hover { border-color: var(--border-strong) !important; }
+
+  /* Tool monograms (no official logo): mono letters in a hairline circle */
+  .stack-mono {
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-weight: 500;
+  }
+  .stack-chip { border: 1px solid var(--border); transition: color 0.2s ease, border-color 0.2s ease, transform 0.3s ease; }
+  .stack-chip:hover { border-color: color-mix(in oklab, var(--accent) 50%, transparent); }
+
+
+  /* Article reading progress: a thin accent bar */
+  .read-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    z-index: 70;
+    pointer-events: none;
+  }
+  .read-progress-bar {
+    height: 100%;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left center;
+    will-change: transform;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sketch[data-trigger] path, .lift, .card-cta, .ht::before { transition: none; }
+    .copied-note { animation: none; }
+  }
+}
+
+/* ── Tech I use (/uses) ───────────────────────────────────────────── */
+@layer components {
+  .stack-tile > * { transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease; }
+  @media (hover: hover) and (pointer: fine) {
+    .stack-tile > *:hover { transform: translate(-2px, -3px) rotate(var(--tilt, -0.5deg)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stack-tile > * { transition: none; }
+  }
+}
+
+/* Logos from /public/stack: app icons keep their own rounded shape */
+/* Logos are shown without their brand colours, matching the monochrome icons */
+.stack-logo {
+  object-fit: contain;
+  border-radius: 6px;
+  flex-shrink: 0;
+  filter: grayscale(1) contrast(1.1);
+}
+[data-theme="dark"] .stack-logo { filter: grayscale(1) contrast(1.1) brightness(1.15); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .stack-logo { filter: grayscale(1) contrast(1.1) brightness(1.15); }
+}
+
+/* ── Home "Tech I use": sticker wall marquee ─────────────────────────
+   Full-bleed rows (body clips the x-overflow), faded at the edges.     */
+body { overflow-x: clip; }
+
+@layer components {
+  .marquee-wall {
+    position: relative;
+    width: 100vw;
+    left: 50%;
+    margin-left: -50vw;
+    padding: 0.5rem 0 3.25rem;
+    display: grid;
+    gap: 0.35rem;
+    isolation: isolate;
+    overflow-x: clip; /* the giant backdrop line never widens the page */
+  }
+  .marquee-view {
+    overflow: hidden;
+    padding: 0.9rem 0;
+    touch-action: pan-y;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  }
+  .marquee-view.is-dragging { cursor: grabbing; }
+  /* Edges: the rows blur out as well as fade, getting softer toward the
+     screen edge (a masked backdrop blur over each side). */
+  .marquee-wall::before,
+  .marquee-wall::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: clamp(4rem, 14vw, 13rem);
+    z-index: 3;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+  }
+  .marquee-wall::before {
+    left: 0;
+    -webkit-mask-image: linear-gradient(90deg, #000 20%, transparent);
+            mask-image: linear-gradient(90deg, #000 20%, transparent);
+  }
+  .marquee-wall::after {
+    right: 0;
+    -webkit-mask-image: linear-gradient(270deg, #000 20%, transparent);
+            mask-image: linear-gradient(270deg, #000 20%, transparent);
+  }
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    will-change: transform;
+  }
+  .sticker {
+    flex-shrink: 0;
+    padding-inline: 0.45rem;
+  }
+  .sticker-pop { display: inline-block; will-change: transform; }
+  .sticker-body {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.7rem 1.2rem 0.7rem 0.95rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: var(--background);
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--foreground);
+    white-space: nowrap;
+    -webkit-user-drag: none;
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s ease, border-color 0.2s ease, box-shadow 0.35s ease;
+  }
+  .sticker-body:hover,
+  .sticker-body:focus-visible {
+    color: var(--accent);
+    border-color: color-mix(in oklab, var(--accent) 55%, transparent);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 24px -16px hsl(var(--shadow-tint) / 0.35);
+  }
+  /* Rows + the giant line live in one box: the line centres on the rows */
+  .marquee-rows { position: relative; display: grid; gap: 0.35rem; isolation: isolate; }
+  .sticker-mine {
+    margin-left: -0.15rem;
+    color: var(--accent);
+    font-size: 1.1rem;
+  }
+
+  /* Giant serif line drifting behind the stickers: solid / outlined words */
+  .marquee-backdrop {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    z-index: -1;
+    display: flex;
+    width: max-content;
+    font-family: var(--font-display), Georgia, serif;
+    font-size: clamp(5rem, 14vw, 12rem);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+    will-change: transform;
+  }
+  .marquee-run, .marquee-word { display: inline-flex; align-items: center; }
+  .marquee-word em { font-style: italic; padding: 0 0.12em; }
+  .marquee-word .is-solid { color: color-mix(in oklab, var(--foreground) 9%, transparent); }
+  .marquee-word .is-outline {
+    color: transparent;
+    -webkit-text-stroke: 1.25px color-mix(in oklab, var(--accent) 45%, transparent);
+  }
+  .marquee-star {
+    font-family: var(--font-mono, ui-monospace), monospace;
+    font-size: 0.32em;
+    padding: 0 0.35em;
+    color: color-mix(in oklab, var(--accent) 55%, transparent);
+    translate: 0 -0.1em;
+  }
+
+  .marquee-hint {
+    position: absolute;
+    right: max(1.5rem, calc(50vw - 24rem));
+    bottom: 0.4rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    pointer-events: none;
+  }
+
+  /* Pen note that trails the cursor */
+  .marquee-tip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 75;
+    pointer-events: none;
+    max-width: 16rem;
+    padding: 0.35rem 0.7rem 0.45rem;
+    border-radius: var(--radius-sm);
+    background: var(--foreground);
+    color: var(--background);
+    font-family: var(--font-hand), cursive;
+    font-size: 1.2rem;
+    line-height: 1.1;
+    opacity: 0;
+    scale: 0.92;
+    transition: opacity 0.2s ease, scale 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .marquee-tip.is-on { opacity: 1; scale: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sticker-body { transition: color 0.2s ease; }
+    .sticker-body:hover, .sticker-body:focus-visible { transform: none; }
+  }
+}
+
+/* ── Press feedback: everything clickable gives a little under the finger ── */
+@layer components {
+  .lift:active,
+  .stack-tile > *:active,
+  .sticker-body:active,
+  .cv-btn:active {
+    transform: scale(0.98);
+    transition-duration: 0.1s;
+  }
+  .marquee-view.is-dragging .sticker-body { transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .lift:active, .stack-tile > *:active, .sticker-body:active, .cv-btn:active { transform: none; }
+  }
+}
+
+/* ── Breadcrumb morph (View Transitions, lib/morph-nav.ts) ─────────────
+   A page headline and the back link that returns to it share a
+   view-transition-name; the browser morphs one into the other. Images are
+   sized by height so the text scales evenly, anchored at its left edge.  */
+.crumb-back { color: var(--fg-muted); transition: color 0.2s ease; }
+.crumb-back:hover, .crumb-back:focus-visible { color: var(--foreground); }
+
+::view-transition-group(root) { animation-duration: 0.28s; }
+::view-transition-group(crumb-home),
+::view-transition-group(crumb-articles),
+::view-transition-group(crumb-projects) {
+  animation-duration: 0.6s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+::view-transition-old(crumb-home), ::view-transition-new(crumb-home),
+::view-transition-old(crumb-articles), ::view-transition-new(crumb-articles),
+::view-transition-old(crumb-projects), ::view-transition-new(crumb-projects) {
+  height: 100%;
+  width: auto;
+  animation-duration: 0.6s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* ── Book a call (components/booking-card.tsx) ────────────────────────── */
+@layer components {
+  .booking-step { animation: booking-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  @keyframes booking-in { from { opacity: 0; transform: translateY(4px); } }
+
+  /* Header strip: title + step tracker, divided from the body by a dashed "tear" line */
+  .booking-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px dashed var(--border-strong);
+  }
+  @media (min-width: 640px) { .booking-head { padding: 1rem 1.5rem; } }
+  .booking-title {
+    font-family: var(--font-display), Georgia, serif;
+    font-style: italic;
+    font-size: 1.5rem;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .booking-steps { display: flex; gap: 1rem; font-size: 0.8125rem; color: var(--fg-muted); }
+  .booking-steps li { display: inline-flex; align-items: baseline; gap: 0.35rem; transition: color 0.3s ease; }
+  .booking-steps li[data-past] { color: var(--foreground); }
+  .booking-steps li[data-on] { color: var(--accent); }
+  .booking-step-n { font-family: var(--font-mono, ui-monospace), monospace; font-size: 0.6875rem; opacity: 0.7; }
+  .booking-steps li + li::before {
+    content: "";
+    align-self: center;
+    width: 1rem;
+    height: 1px;
+    margin-right: 0.35rem;
+    background: currentColor;
+    opacity: 0.35;
+  }
+
+  .booking-date {
+    font-family: var(--font-display), Georgia, serif;
+    font-size: clamp(1.75rem, 4vw, 2.25rem);
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+  }
+
+  .booking-check { width: 3rem; height: 3rem; color: var(--accent); }
+  .booking-check circle, .booking-check path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .booking-check circle { stroke-dasharray: 145; stroke-dashoffset: 145; animation: booking-draw 0.7s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+  .booking-check path { stroke-dasharray: 36; stroke-dashoffset: 36; animation: booking-draw 0.4s 0.55s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+  @keyframes booking-draw { to { stroke-dashoffset: 0; } }
+
+  .booking-chip {
+    border: 1px solid var(--border);
+    display: inline-flex;
+    align-items: center;
+    height: 2rem;
+    padding: 0 0.9rem;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--fg-muted);
+    transition: color 0.2s ease;
+  }
+  .booking-chip:hover, .booking-chip[data-on] { color: var(--foreground); }
+  .booking-chip[data-on] { color: var(--accent); border-color: color-mix(in oklab, var(--accent) 55%, transparent); background: var(--accent-bg); }
+
+  .booking-nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2rem;
+    border-radius: var(--radius-sm);
+    color: var(--fg-muted);
+    transition: color 0.2s ease, background-color 0.2s ease;
+  }
+  .booking-nav:hover:not(:disabled) { color: var(--foreground); background: var(--surface-hover); }
+  .booking-nav:disabled { opacity: 0.35; cursor: default; }
+
+  .booking-day {
+    position: relative;
+    aspect-ratio: 1;
+    width: min(100%, 2.75rem);
+    justify-self: center;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--fg-muted);
+    opacity: 0.45;
+    transition: color 0.2s ease, background-color 0.2s ease;
+  }
+  .booking-day[data-open] { opacity: 1; color: var(--foreground); font-weight: 500; cursor: pointer; }
+  .booking-day[data-open]:hover { background: var(--surface-hover); }
+  .booking-day[data-on] { color: var(--background); background: var(--accent); transform: scale(1.04); }
+  .booking-day { transition: color 0.2s ease, background-color 0.2s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+  /* open days: a small accent dot under the number */
+  .booking-day[data-open]::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 14%;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+  .booking-day[data-on]::after { background: var(--background); }
+  /* today: a hairline ring */
+  .booking-day[data-today] { box-shadow: inset 0 0 0 1px var(--border-strong); }
+
+  .booking-times {
+    display: grid;
+    gap: 0.5rem;
+    max-height: 17rem;
+    overflow-y: auto;
+    padding: 2px 4px 2px 0;
+    scrollbar-width: thin;
+  }
+  .booking-time {
+    width: 100%;
+    height: 2.5rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    font-size: 0.875rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .booking-time { display: flex; align-items: center; justify-content: space-between; padding: 0 0.9rem; }
+  .booking-time::after { content: "→"; opacity: 0; translate: -4px 0; transition: opacity 0.2s ease, translate 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+  .booking-time:hover::after, .booking-time:focus-visible::after { opacity: 1; translate: 0 0; }
+  .booking-time:hover, .booking-time:focus-visible { color: var(--accent); border-color: color-mix(in oklab, var(--accent) 55%, transparent); background: var(--accent-bg); }
+  .booking-time:active { transform: scale(0.98); }
+
+  .booking-field { position: relative; display: grid; gap: 0.35rem; }
+  .booking-field > span { font-size: 0.8125rem; color: var(--fg-muted); }
+  .booking-field input,
+  .booking-field textarea {
+    width: 100%;
+    background: transparent;
+    padding: 0.35rem 0;
+    font-size: 1rem;
+    color: var(--foreground);
+    outline: none;
+    resize: vertical;
+  }
+  .booking-field textarea::placeholder { color: var(--fg-muted); opacity: 0.7; }
+  /* Focus shows as the label + pen rule turning accent, not a box */
+  .booking-field input:focus-visible,
+  .booking-field textarea:focus-visible { outline: none; }
+  .booking-field input,
+  .booking-field textarea { border-bottom: 1px solid var(--border-strong); transition: border-color 0.2s ease; }
+  .booking-field:focus-within input,
+  .booking-field:focus-within textarea { border-bottom-color: var(--accent); }
+  .booking-field:focus-within > span { color: var(--accent); }
+  .booking-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+  .booking-submit {
+    display: inline-flex;
+    align-items: center;
+    height: 2.75rem;
+    padding: 0 1.25rem;
+    border-radius: var(--radius-sm);
+    font-weight: 500;
+    color: var(--accent);
+    background: var(--accent-bg);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+  }
+  .booking-submit:active { transform: scale(0.98); }
+  .booking-submit:disabled { opacity: 0.6; cursor: progress; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .booking-step { animation: none; }
+    .booking-check circle, .booking-check path { animation: none; stroke-dashoffset: 0; }
+  }
+}
+
+/* ── Modern details ──────────────────────────────────────────────────── */
+@layer components {
+  /* Hero "Book a call": squircle slab with a soft drop; on hover the
+     calendar slips out left (squashed, blurred), the label slides into its
+     place and an arrow arrives from the right. */
+  .btn-book {
+    --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    height: 2.25rem;
+    padding: 0 1rem 0 2.375rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    color: var(--background);
+    background: var(--foreground);
+    box-shadow: 0 10px 22px -8px hsl(var(--shadow-tint) / 0.35), 0 2px 6px -2px hsl(var(--shadow-tint) / 0.25);
+    transition: box-shadow 0.3s var(--ease), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .btn-book:hover { box-shadow: 0 14px 28px -10px hsl(var(--shadow-tint) / 0.45), 0 2px 6px -2px hsl(var(--shadow-tint) / 0.25); }
+  .btn-book:active { transform: scale(0.98); }
+  .btn-book-icon,
+  .btn-book-arrow {
+    position: absolute;
+    top: 50%;
+    width: 1rem;
+    height: 1rem;
+    margin-top: -0.5rem;
+    transition: transform 0.3s var(--ease), opacity 0.3s var(--ease), filter 0.3s var(--ease);
+  }
+  .btn-book-icon { left: 0.9rem; }
+  .btn-book-arrow { right: 0.9rem; opacity: 0; transform: translateX(100%) scaleX(0.5); filter: blur(4px); }
+  .btn-book-label { transition: transform 0.3s var(--ease); }
+  .btn-book:is(:hover, :focus-visible) .btn-book-icon { opacity: 0; transform: translateX(-100%) scaleX(0.5); filter: blur(4px); }
+  .btn-book:is(:hover, :focus-visible) .btn-book-label { transform: translateX(-1.4rem); }
+  .btn-book:is(:hover, :focus-visible) .btn-book-arrow { opacity: 1; transform: none; filter: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .btn-book-icon, .btn-book-arrow, .btn-book-label { transition-duration: 0.01ms; }
+  }
+
+  /* Secondary (CV) buttons: hairline */
+  .cv-btn { border: 1px solid var(--border); }
+  .cv-btn:hover { border-color: var(--border-strong); }
+
+  .row-link { position: relative; }
+}
+
+/* ── Hero, buttons, CV menu, floating nav, stack filter ──────────────── */
+@layer components {
+  .hero-name {
+    font-size: clamp(2.75rem, 7vw, 4.5rem);
+    letter-spacing: -0.055em;
+  }
+  .section-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+  .home-anchor { scroll-margin-top: 5.5rem; }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.25rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: linear-gradient(var(--surface), var(--surface)), var(--background);
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--foreground);
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .btn-secondary:hover, .btn-secondary[aria-expanded="true"] { border-color: var(--border-strong); }
+  .btn-secondary:active { transform: scale(0.98); }
+  .cv-chevron { color: var(--fg-muted); transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+  .cv-chevron[data-open] { transform: rotate(180deg); }
+
+  .cv-menu {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 0.5rem);
+    z-index: 60;
+    width: 17rem;
+    padding: 0.375rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--background);
+    box-shadow: 0 24px 48px -20px hsl(var(--shadow-tint) / 0.45), 0 2px 6px -2px hsl(var(--shadow-tint) / 0.15);
+    transform-origin: top left;
+    animation: menu-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  @keyframes menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+  .cv-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.55rem 0.65rem;
+    border-radius: var(--radius-sm);
+    outline: none;
+    transition: background-color 0.15s ease;
+  }
+  .cv-item:hover, .cv-item:focus-visible { background: var(--surface-hover); }
+
+  /* Floating pill nav (home) */
+  .home-nav {
+    position: fixed;
+    top: 1rem;
+    left: 50%;
+    z-index: 75;
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    padding: 0.3rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--background) 78%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+            backdrop-filter: blur(14px) saturate(1.4);
+    box-shadow: 0 16px 40px -24px hsl(var(--shadow-tint) / 0.5);
+    opacity: 0;
+    transform: translate(-50%, -12px);
+    pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .home-nav[data-shown] { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .home-nav-link,
+  .home-nav-cta {
+    padding: 0.35rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: color 0.2s ease, background-color 0.2s ease;
+  }
+  .home-nav-link { color: var(--fg-muted); }
+  .home-nav-link:hover { color: var(--foreground); }
+  .home-nav-link[data-active] { color: var(--foreground); background: var(--surface-hover); }
+  .home-nav-cta { margin-left: 0.25rem; color: var(--background); background: var(--foreground); }
+  .home-nav-cta:hover { opacity: 0.88; }
+  @media (max-width: 520px) {
+    .home-nav-link:nth-child(4) { display: none; }
+    .home-nav-link, .home-nav-cta { padding: 0.35rem 0.6rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .home-nav, .cv-menu, .cv-chevron { transition: none; animation: none; }
+  }
+}
+
+/* ── Display type: Instrument Serif on the big headlines ──────────────
+   Serif for the hero, page titles, section titles and article headings;
+   card titles and list rows stay in the sans (the serif gets too fine at
+   15px). Instrument Serif has one weight, so size carries the hierarchy. */
+h1,
+.hero-name,
+.section-title,
+.content h2,
+.content h3 {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+.hero-name { font-size: clamp(3.25rem, 8.5vw, 5.5rem); letter-spacing: -0.03em; line-height: 0.9; }
+h1:not(.hero-name) { font-size: clamp(2.4rem, 4.5vw, 3.1rem); line-height: 1.02; }
+.section-title { font-size: 1.75rem; line-height: 1; }
+.content h2 { font-size: 1.85rem; line-height: 1.1; }
+.content h3 { font-size: 1.4rem; line-height: 1.15; }
+
+/* Link-style buttons ("All projects →", "View all", "All links"…) set in
+   the editorial serif, italic; back links in the upright serif so they
+   match the headline they morph into. */
+.meta.link-draw {
+  font-family: var(--font-display), Georgia, serif;
+  font-style: italic;
+  font-size: 1.0625rem;
+  letter-spacing: 0;
+  line-height: 1.1;
+  color: var(--fg-muted);
+  background: none; /* the stretching arrow is the hover cue, not an underline */
+  transition: color 0.2s ease;
+}
+.meta.link-draw:hover,
+.meta.link-draw:focus-visible { color: var(--foreground); }
+
+/* Stretching line arrow (components/stretch-arrow.tsx). Resting: a short
+   arrow; on hover/focus of its link or button the shaft grows from its tail
+   and the head rides the tip. */
+.sarrow {
+  display: inline-block;
+  flex-shrink: 0;
+  overflow: visible;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.sarrow-md { width: 34px; height: 10px; }
+.sarrow-sm { width: 24px; height: 8px; }
+.sarrow-left { transform: scaleX(-1); }
+.sarrow-shaft,
+.sarrow-head {
+  transform-box: view-box;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.sarrow-shaft { transform-origin: 1px 5px; transform: scaleX(0.52); }
+.sarrow-head { transform: translateX(-15px); }
+:is(a, button):is(:hover, :focus-visible) .sarrow-shaft { transform: scaleX(1); }
+:is(a, button):is(:hover, :focus-visible) .sarrow-head { transform: translateX(0); }
+/* Tip-anchored: the head never moves; the shaft grows back from it and the
+   label (.stretch-text) slides away by the same 15px. Box sizes stay fixed,
+   so nothing reflows. */
+.sarrow-tip .sarrow-shaft { transform-origin: 32.4px 5px; }
+.sarrow-tip .sarrow-head,
+:is(a, button):is(:hover, :focus-visible) .sarrow-tip .sarrow-head { transform: none; }
+.stretch-text {
+  display: inline-block;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* right-pointing link: label rests next to the short arrow, slides left on hover */
+.stretch-text { transform: translateX(15px); }
+/* back link (arrow on the left): label rests next to it, slides right on hover */
+.stretch-text-after { transform: translateX(-11px); }
+:is(a, button):is(:hover, :focus-visible) .stretch-text { transform: translateX(0); }
+@media (prefers-reduced-motion: reduce) {
+  .sarrow-shaft, .sarrow-head, .stretch-text { transition: none; }
+}
+
+.crumb-back .crumb-label {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.125rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* ── Links page ──────────────────────────────────────────────────────── */
+@layer components {
+  .links-feature {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: linear-gradient(var(--surface), var(--surface)), var(--background);
+    transition: border-color 0.2s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .links-feature:hover { border-color: var(--border-strong); }
+  .links-feature-main {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 0.35rem;
+    padding: 1.1rem 1.25rem 1.15rem;
+    align-content: start;
+  }
+  .links-feature-kicker { font-size: 0.8125rem; color: var(--fg-muted); }
+  .links-feature-title {
+    font-family: var(--font-display), Georgia, serif;
+    font-size: 1.6rem;
+    line-height: 1.05;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .links-feature .sarrow { margin-top: 0.4rem; color: var(--fg-muted); transition: color 0.2s ease; }
+  .links-feature:hover .sarrow { color: var(--foreground); }
+  .links-copy {
+    align-self: start;
+    margin: 0.9rem 0.9rem 0 0;
+    height: 1.75rem;
+    padding: 0 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--fg-muted);
+    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .links-copy:hover { color: var(--foreground); border-color: var(--border-strong); }
+
+  .links-list { border-top: 1px solid var(--border); }
+  .links-list > li { border-bottom: 1px solid var(--border); }
+  .links-row {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.85rem 0.75rem;
+    margin: 0 -0.75rem;
+    border-radius: var(--radius-sm);
+    transition: background-color 0.2s ease;
+  }
+  .links-row:hover { background: var(--surface-hover); }
+  .links-row .sarrow { color: var(--fg-muted); transition: color 0.2s ease; }
+  .links-row:hover .sarrow { color: var(--accent); }
+  .links-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm-golden);
+    background: var(--surface);
+    color: var(--fg-muted);
+    transition: color 0.2s ease;
+  }
+  .links-icon svg { width: 17px; height: 17px; }
+  .links-row:hover .links-icon { color: var(--foreground); }
+  .links-handle {
+    display: block;
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 0.75rem;
+    color: var(--fg-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* ── This week on GitHub (components/github-week.tsx): dither-kit area ── */
+@layer components {
+  .gh-plot { position: relative; height: 10.5rem; }
+  .gh-peak {
+    position: absolute;
+    top: -0.9rem;
+    font-family: var(--font-hand), Caveat, cursive;
+    font-size: 1.35rem;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--accent);
+    rotate: -4deg;
+    translate: 0.5rem 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .gh-peak::after { content: " ↙"; }
+  .gh-peak[data-flip] { translate: calc(-100% - 0.5rem) 0; }
+  .gh-peak[data-flip]::after { content: " ↘"; }
+  .gh-peak[data-hide] { opacity: 0; }
+  .gh-days {
+    position: relative;
+    height: 1rem;
+    margin: 0.6rem 4px 0;
+    font-family: var(--font-mono, ui-monospace), monospace;
+    font-size: 0.6875rem;
+    color: var(--fg-muted);
+  }
+  .gh-days li { position: absolute; top: 0; translate: -50% 0; white-space: nowrap; transition: color 0.2s ease; }
+  .gh-days li:first-child { translate: 0 0; }
+  .gh-days li:last-child { translate: -100% 0; }
+  .gh-days li[data-today]::after { content: " ·"; color: var(--accent); }
+  .gh-days li[data-on] { color: var(--accent); }
+  .gh-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 0.75rem; margin-top: 1.1rem; }
+  .gh-count {
+    font-family: var(--font-display), Georgia, serif;
+    font-style: italic;
+    font-size: 2.25rem;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .gh-sub, .gh-link { font-family: var(--font-mono, ui-monospace), monospace; font-size: 0.6875rem; color: var(--fg-muted); }
+  .gh-link { margin-left: auto; }
+  .gh-link:hover { color: var(--foreground); }
+}
+
+/* ── No text selection on index pages (components/no-select-routes.tsx).
+   Unlayered on purpose. Form fields stay selectable. ───────────────── */
+[data-noselect] body { -webkit-user-select: none; user-select: none; }
+[data-noselect] :is(input, textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; }
+
+/* ── Book a call: no focus rings. Unlayered, so it beats the global
+   :focus-visible ring; focus shows through each control's own fill. ── */
+.booking :focus-visible { outline: none; }
+.booking :is(.booking-chip, .booking-nav, .booking-day, .booking-submit, .crumb-back):focus-visible { background: var(--surface-hover); }
+.booking .booking-day[data-on]:focus-visible { background: var(--accent); }
+
+/* ── Squircle corners everywhere (the Book a call button's corner) ─────
+   Where corner-shape is supported, every rounded box gets the smooth
+   superellipse corner; squircles read tighter than circular arcs, so the
+   radii grow to match. Elsewhere the plain 12px radius applies. True
+   circles and hairlines (.rounded-full) stay round. ─────────────────── */
+@supports (corner-shape: squircle) {
+  :root { --radius: 1.25rem; --radius-sm: 1.1rem; } /* the golden tokens follow */
+  *, ::before, ::after { corner-shape: squircle; }
+  .rounded-full, .rounded-full::before, .rounded-full::after { corner-shape: round; }
+}
+
+/* Card thumbnails: the image carries the corner itself and the hairline is
+   an overlay on top, instead of an overflow clip. Chrome clips composited
+   content to a plain rounded rect, so a clipped image showed a sliver of
+   card between its round corner and the squircle border. The whole frame
+   zooms on hover, so the corner and hairline never drift apart. */
+/* Concentric corners: the card's radius is the thumbnail's radius plus the
+   gap around it (padding + 1px border), so the gap at the corner equals
+   the gap along the sides. */
+.card-concentric {
+  --thumb-r: var(--radius-golden);
+  --pad: 1rem;
+  padding: var(--pad);
+  border-radius: calc(var(--thumb-r) + var(--pad) + 1px);
+}
+.card-thumb {
+  position: relative;
+  border-radius: var(--thumb-r, var(--radius-golden));
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.card-thumb img { display: block; border-radius: inherit; }
+.card-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--border);
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .card-thumb { transform: scale(1.03); }
+}

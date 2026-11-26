@@ -6,7 +6,7 @@ function cx(...parts: Array<string | undefined | false>) {
 
 export function MDXTable({ className, children, ...props }: React.HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="my-6 overflow-x-auto rounded-md border border-black/10">
+    <div className="my-6 overflow-x-auto rounded-[var(--radius)] border border-black/10">
       <table className={cx("w-full border-collapse text-sm rounded-md", className)} {...props}>
         {children}
       </table>

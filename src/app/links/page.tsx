@@ -1,8 +1,8 @@
 import { Container } from "@/components/container";
 import { Stagger, Item } from "@/components/anim";
-import { BackButton } from "@/components/back-button";
 import { siteConfig } from "@/config/site";
 import { LinksClient } from "@/components/links-client";
+import { CrumbBack } from "@/components/crumb-back";
 
 export const metadata = {
   title: "Links",
@@ -12,12 +12,20 @@ export const metadata = {
 export default function LinksPage() {
   return (
     <Container>
-      <div className="mb-24"></div>
-      <Stagger>
-        <Item fromY={20}><div className="mt-6 mb-2"><BackButton /></div></Item>
-        <Item fromY={20}><h1 className="text-2xl font-semibold mt-10 mb-6">Links</h1></Item>
-        <LinksClient links={siteConfig.links} />
-      </Stagger>
+      <div className="pt-8 pb-24">
+        <Stagger>
+          <Item>
+            <CrumbBack href="/" label={siteConfig.author} crumb="home" />
+          </Item>
+          <Item fromY={20}>
+            <h1 className="mt-8 mb-2">Links</h1>
+            <p className="mb-12 text-base" style={{ color: "var(--fg-muted)" }}>
+              Where to find me, and the quickest ways to reach me
+            </p>
+          </Item>
+          <LinksClient links={siteConfig.links} />
+        </Stagger>
+      </div>
     </Container>
   );
 }

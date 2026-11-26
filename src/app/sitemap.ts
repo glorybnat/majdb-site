@@ -8,7 +8,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/`, priority: 0.8, changeFrequency: "weekly", lastModified: new Date() },
     { url: `${base}/articles`, priority: 0.7, changeFrequency: "weekly", lastModified: new Date() },
     { url: `${base}/projects`, priority: 0.7, changeFrequency: "weekly", lastModified: new Date() },
-  { url: `${base}/links`, priority: 0.5, changeFrequency: "monthly", lastModified: new Date() },
+    { url: `${base}/book`, priority: 0.6, changeFrequency: "monthly", lastModified: new Date() },
+    { url: `${base}/uses`, priority: 0.6, changeFrequency: "monthly", lastModified: new Date() },
+    { url: `${base}/links`, priority: 0.5, changeFrequency: "monthly", lastModified: new Date() },
   ];
   const posts = getList("articles").map((e) => ({
     url: `${base}/articles/${e.slug}`,

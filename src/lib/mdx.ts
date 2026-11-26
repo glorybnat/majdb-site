@@ -24,8 +24,66 @@ export type MDXEntry = {
   frontmatter: MDXFrontmatter & { readingTime: string };
 };
 
-const contentDir = (type: "articles" | "projects") =>
+export type CertFrontmatter = {
+  title: string;
+  issuer: string;
+  issueDate: string;
+  expirationDate?: string;
+  credentialId?: string;
+  verifyUrl?: string;
+  image: string;
+  skills?: string[];
+};
+
+export type CertEntry = {
+  slug: string;
+  frontmatter: CertFrontmatter;
+};
+
+const contentDir = (type: "articles" | "projects" | "certifications") =>
   path.join(process.cwd(), "content", type);
+
+export function getAllCertSlugs() {
+  const dir = contentDir("certifications");
+  if (!fs.existsSync(dir)) return [] as string[];
+  return fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith(".mdx"))
+    .map((f) => f.replace(/\.mdx$/, ""));
+}
+
+function toDateString(val: unknown): string | undefined {
+  if (!val) return undefined;
+  if (typeof val === "string") return val;
+  if (val instanceof Date) return val.toISOString().slice(0, 10);
+  try {
+    const d = new Date(String(val));
+    return isNaN(d.getTime()) ? undefined : d.toISOString().slice(0, 10);
+  } catch { return undefined; }
+}
+
+export function getCertEntry(slug: string): CertEntry {
+  const full = path.join(contentDir("certifications"), `${slug}.mdx`);
+  const raw = fs.readFileSync(full, "utf8");
+  const { data } = matter(raw);
+  return {
+    slug,
+    frontmatter: {
+      title: data.title ?? slug,
+      issuer: data.issuer ?? "",
+      issueDate: toDateString(data.issueDate) ?? "",
+      expirationDate: toDateString(data.expirationDate),
+      credentialId: data.credentialId,
+      verifyUrl: data.verifyUrl,
+      image: data.image ?? "",
+      skills: data.skills ?? [],
+    },
+  };
+}
+
+export function getCertList(): CertEntry[] {
+  return getAllCertSlugs().map((slug) => getCertEntry(slug));
+}
 
 export function getAllSlugs(type: "articles" | "projects") {
   const dir = contentDir(type);

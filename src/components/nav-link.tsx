@@ -1,11 +1,11 @@
 "use client";
 import Link, { LinkProps } from "next/link";
-import { PropsWithChildren } from "react";
+import type { CSSProperties, PropsWithChildren } from "react";
 
-export function NavLink(props: PropsWithChildren<LinkProps & { className?: string }>) {
+export function NavLink(props: PropsWithChildren<LinkProps & { className?: string; style?: CSSProperties }>) {
   const { children, ...rest } = props;
   return (
-  <Link {...rest}>
+    <Link {...rest}>
       {children}
     </Link>
   );

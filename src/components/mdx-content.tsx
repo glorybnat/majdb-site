@@ -2,11 +2,20 @@ import { MDXRemote } from "next-mdx-remote/rsc";
 import remarkGfm from "remark-gfm";
 import rehypeSlug from "rehype-slug";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
+import rehypePrettyCode from "rehype-pretty-code";
 import { RevealImg, RevealVideo } from "@/components/media-reveal";
 import { CodeBlock } from "@/components/mdx/code-block";
 import { MDXTable, Th, Td } from "@/components/mdx/table";
 import { Callout, Badge, YouTube } from "@/components/mdx/shortcodes";
 import { ZigzagDivider } from "@/components/zigzag-divider";
+
+const prettyCodeOptions = {
+  // Dual theme: light tokens + dark tokens emitted as CSS vars (--shiki-light / --shiki-dark)
+  // CSS in globals.css switches between them based on html[data-theme] or prefers-color-scheme
+  theme: { light: "github-light", dark: "github-dark-dimmed" },
+  keepBackground: false,
+  defaultLang: "text",
+};
 
 export function MDXContent({ source }: { source: string }) {
   return (
@@ -17,7 +26,11 @@ export function MDXContent({ source }: { source: string }) {
         options={{
           mdxOptions: {
             remarkPlugins: [remarkGfm],
-            rehypePlugins: [[rehypeAutolinkHeadings, { behavior: "wrap" }], rehypeSlug],
+            rehypePlugins: [
+              [rehypePrettyCode, prettyCodeOptions],
+              rehypeSlug,
+              [rehypeAutolinkHeadings, { behavior: "prepend" }],
+            ],
             format: "mdx",
           },
           parseFrontmatter: false,

@@ -1,7 +1,11 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { useRef } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import clsx from "clsx";
+
+gsap.registerPlugin(useGSAP);
 
 interface WavyDividerProps {
   /** Higher = tighter (more waves across the width). Try 28–40 for narrow width. */
@@ -68,6 +72,13 @@ export function ZigzagDivider({
   // One seamless repeat is exactly 'period' units, so animate over that distance.
   const duration = period / Math.max(0.001, speed);
 
+  const gRef = useRef<SVGGElement>(null);
+
+  // Infinite seamless scroll: translate from 0 → period then loop (tiles are periodic)
+  useGSAP(() => {
+    gsap.to(gRef.current!, { x: period, duration, ease: "none", repeat: -1 });
+  }, { scope: gRef, dependencies: [period, duration] });
+
   return (
     <div className={clsx("my-6 w-full", className)} aria-hidden>
       <svg
@@ -77,12 +88,7 @@ export function ZigzagDivider({
         height={heightPx}
         style={{ display: "block" }}
       >
-        {/* Move the tiled wave group to the RIGHT by exactly one period forever */}
-        <motion.g
-          initial={{ x: 0 }}
-          animate={{ x: [0, period] }}
-          transition={{ duration, ease: "linear", repeat: Infinity }}
-        >
+        <g ref={gRef}>
           {/* Tile A at x=0 */}
           <path
             d={pathD}
@@ -108,7 +114,7 @@ export function ZigzagDivider({
               opacity={0.9}
             />
           </g>
-        </motion.g>
+        </g>
       </svg>
     </div>
   );

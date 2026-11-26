@@ -1,28 +1,24 @@
-"use client";
-import { motion, useReducedMotion, type HTMLMotionProps } from "framer-motion";
+import type { ImgHTMLAttributes, VideoHTMLAttributes } from "react";
 
-export function RevealImg(props: HTMLMotionProps<"img">) {
-  const reduce = useReducedMotion();
+/* MDX media. Entrance is handled by the site-wide ASCII decode (images
+   resolve through the dither ramp), so there is no per-element fade here. */
+
+const frame = "rounded-[var(--radius)] border border-[color:var(--border)]";
+
+export function RevealImg({ title, ...props }: ImgHTMLAttributes<HTMLImageElement>) {
+  // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+  const img = <img {...props} className={(props.className ? props.className + " " : "") + frame} />;
+  if (!title) return img;
+  // Markdown title (`![alt](src "caption")`) becomes a visible caption.
+  // Spans, not <figure>, because MDX wraps images in <p>.
   return (
-    <motion.img
-      {...props}
-      className={(props.className ? props.className + " " : "") + "rounded-md border border-black/10"}
-      initial={{ opacity: 0, filter: reduce ? undefined : "blur(4px)" }}
-      animate={{ opacity: 1, filter: "blur(0px)" }}
-      transition={{ duration: 0.35, ease: "easeOut" }}
-    />
+    <span className="block">
+      {img}
+      <span className="mt-2 mb-6 block text-sm text-[color:var(--fg-muted)]">{title}</span>
+    </span>
   );
 }
 
-export function RevealVideo(props: HTMLMotionProps<"video">) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.video
-      {...props}
-      className={(props.className ? props.className + " " : "") + "rounded-md border border-black/10"}
-      initial={{ opacity: 0, scale: reduce ? 1 : 0.995 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.35, ease: "easeOut" }}
-    />
-  );
+export function RevealVideo(props: VideoHTMLAttributes<HTMLVideoElement>) {
+  return <video {...props} className={(props.className ? props.className + " " : "") + frame} />;
 }
