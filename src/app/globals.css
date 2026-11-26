@@ -467,8 +467,7 @@ html.intro .dither-bg { z-index: 50; }
      a soft accent glow inside the element and a light that runs along its
      border under the pointer. */
   .ht { position: relative; isolation: isolate; }
-  .ht::before,
-  .ht::after {
+  .ht::before {
     content: "";
     position: absolute;
     border-radius: inherit;
@@ -482,18 +481,8 @@ html.intro .dither-bg { z-index: 50; }
     background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%),
       color-mix(in oklab, var(--accent) 9%, transparent), transparent 70%);
   }
-  .ht::after {
-    inset: -1px;
-    padding: 1px;
-    background: radial-gradient(200px circle at var(--mx, 50%) var(--my, 50%),
-      color-mix(in oklab, var(--accent) 75%, transparent), transparent 70%);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  }
-  .ht:hover::before,
-  .ht:hover::after { opacity: 1; }
-  @media (hover: none) { .ht::before, .ht::after { display: none; } }
+  .ht:hover::before { opacity: 1; }
+  @media (hover: none) { .ht::before { display: none; } }
 
   /* Cards lift a little and their hairline firms up */
   .lift { transition: background 0.2s ease, border-color 0.2s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
@@ -1425,3 +1414,10 @@ h1:not(.hero-name) { font-size: clamp(2.4rem, 4.5vw, 3.1rem); line-height: 1.02;
 @media (hover: hover) and (pointer: fine) {
   .group:hover .card-thumb { transform: scale(1.03); }
 }
+
+/* Hover hairline: the element's own border takes the accent, so it always
+   has exactly the element's shape. (A masked gradient ring used to sit on
+   top; Chrome clips masked layers to a round corner, not the squircle, so
+   the ring and the border drew two different curves.) */
+.ht:hover,
+.ht:focus-visible { border-color: color-mix(in oklab, var(--accent) 45%, var(--border-strong)); }
